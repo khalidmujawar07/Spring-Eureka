@@ -1,0 +1,44 @@
+server:
+  port: 8082   # Port for the user-service
+
+spring:
+  application:
+    name: user-service   # Service name registered into Eureka
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://localhost:8999/eureka/  # Eureka server URL
+
+management:
+  health:
+    circuitbreakers:
+      enabled: true   # Enable circuit breaker indicators in /actuator/health
+
+  endpoints:
+    web:
+      exposure:
+        include: health   # Expose only the health endpoint from Actuator
+
+  endpoint:
+    health:
+      show-details: always   # Show detailed health info (OPEN/CLOSED status)
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      user-service:          # Name of the CircuitBreaker instance
+        registerHealthIndicator: true       # Show circuit breaker status in health
+        eventConsumerBufferSize: 10         # Store last 10 circuit breaker events
+
+        failureRateThreshold: 60            # Circuit opens if 60% of calls fail
+        minimumNumberOfCalls: 6             # At least 6 calls needed to calculate failure %
+
+        automaticTransitionFromOpenToHalfOpenEnabled: true   # After waitDuration, try again
+
+        waitDurationInOpenState: 3s         # Remains OPEN for 3 seconds before HALF-OPEN
+
+        permittedNumberOfCallsInHalfOpenState: 2   # Allow only 2 test calls in HALF-OPEN mode
+
+        slidingWindowSize: 10               # Uses last 10 calls to measure failure rate
+        slidingWindowType: COUNT_BASED      # COUNT_BASED = looks at number of calls, not time
